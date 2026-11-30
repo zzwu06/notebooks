@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore how additive and nonlinear mixtures shape population geometry, classification, generalization, and resistance to noise.">
+<title>Why do neurons mix? — Research Notes</title>
+<link rel="stylesheet" href="math/katex.min.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="mixed.css">
+<script type="module" src="mixed-demo.js"></script>
+</head>
+<body class="mixed" id="top">
+<a class="skip" href="#article">Skip to article</a>
+<header><a class="brand" href="index.html">Research Notes</a><a href="index.html">Notebook 01</a></header>
+<div class="layout">
+<aside><p class="eyebrow">Research notebook / 02</p><nav aria-label="Contents">
+<a href="#question">Question</a><a href="#definition">Additive and nonlinear selectivity</a><a href="#population">From additive mixtures to interactions</a><a href="#readout">Reading out task rules</a><a href="#generalization">Classification and generalization</a><a href="#reliability">Coding under noise</a><a href="#references">References</a>
+</nav></aside>
+<main id="article"><div class="hero"><h1>Why do neurons mix?</h1></div>
+<section id="question"><h2>Question</h2>
+<p>A neuron can respond to the color of a stimulus, the rule an animal is following, and the combination of the two. What does this mixture allow a population to compute?</p>
+<p>We will use the same four conditions throughout. A red or blue stimulus appears in context A or B. We first ask how a population can choose Go or No-go under different rules, then whether a learned rule transfers to a new context, and finally how noise makes conditions harder to distinguish.</p>
+<div class="condition-strip" aria-label="Four independently varied stimulus conditions">
+<span><i class="stim blue circle"></i>Blue · A</span><span><i class="stim red circle"></i>Red · A</span><span><i class="stim blue square"></i>Blue · B</span><span><i class="stim red square"></i>Red · B</span>
+</div>
+<p>Color identifies the stimulus. Circles mark context A; squares mark context B. Every color appears in both contexts.</p>
+</section>
+<section id="definition"><h2>Additive and nonlinear selectivity</h2>
+<p>Start with one simulated neuron. If changing color changes its mean firing rate, the neuron is selective for color. If changing context also changes the rate, it has <em>mixed selectivity</em>.</p>
+<p>Now compare the red–blue difference in A with the red–blue difference in B. Equal differences mean the effects add. Different differences mean that the effect of color depends on context. This dependence is a <em>nonlinear interaction</em>.</p>
+<p>Encode blue and red as \(s=-1,+1\), and contexts A and B as \(c=-1,+1\). A two-variable model separates the baseline, the two main effects, and their interaction.</p>
+<div class="ms-equation"><div>\(\displaystyle r(s,c)=b+a s+d c+\gamma sc\)</div><span>(1)</span></div>
+<p>Here \(b=20\) spikes/s. The coefficients \(a\) and \(d\) set the color and context effects; \(\gamma\) sets how strongly they interact. The product \(sc\) changes sign when either variable changes.</p>
+<div class="lab" id="definition-lab">
+<div class="lab-toolbar"><div class="presets" role="group" aria-label="Response examples"><button data-preset="pure">Color only</button><button data-preset="additive">Additive mixture</button><button data-preset="interaction">Preference reversal</button></div><button type="button" id="definition-reset">Reset</button></div>
+<div class="control-grid three">
+<label>Color effect a <output id="def-a-value"></output><input aria-label="Color effect a" id="def-a" type="range" min="-6" max="6" step=".5" value="4"></label>
+<label>Context effect d <output id="def-d-value"></output><input aria-label="Context effect d" id="def-d" type="range" min="-6" max="6" step=".5" value="3"></label>
+<label>Interaction γ <output id="def-g-value"></output><input aria-label="Interaction γ" id="def-g" type="range" min="-8" max="8" step=".5" value="0"></label>
+</div>
+<div class="figure-pair"><figure><h4>Mean firing rate</h4><svg id="definition-plot" viewBox="0 0 410 310" role="img" aria-label="Firing rates for each color and context"></svg></figure><div class="result-column"><h4>The effect of changing color</h4><div id="definition-results" aria-live="polite"></div><p class="explore">Initially, \(\gamma=0\) and the neuron prefers red in both contexts. Increase \(\gamma\) and watch the color effects diverge. Can you make the neuron prefer different colors in the two contexts?</p></div></div>
+</div>
+<p>Rigotti and colleagues recorded heterogeneous mixtures of task variables in monkey prefrontal cortex. Their central question was what these mixtures make possible for a downstream reader of the population. <a href="#ref-rigotti">[1]</a></p>
+</section>
+<section id="population"><h2>From additive mixtures to interactions</h2>
+<p>We have identified what individual neurons respond to. To understand what their responses make possible together, we now examine how the population distinguishes the four conditions.</p>
+<p>Start with two model neurons. Neuron 1 responds to color and neuron 2 to context. We measure each response relative to that neuron's average across the four conditions. A negative value therefore means a response below its average.</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}z_1&=s,\\z_2&=c.\end{aligned}\)</p>
+<p>As before, blue and red have \(s=-1,+1\), and contexts A and B have \(c=-1,+1\). For red in A, the two responses are \((+1,-1)\). Plot neuron 1's response horizontally and neuron 2's vertically. This places red in A at one point. Repeat for the other conditions to obtain four points.</p>
+<div class="lab population-step" id="cell-points-lab"><div class="lab-toolbar"><label class="select-label">Highlight a condition<select id="cell-condition"><option value="0">Blue · A</option><option value="1" selected>Red · A</option><option value="2">Blue · B</option><option value="3">Red · B</option></select></label><button id="cell-points-reset">Reset</button></div>
+<div class="figure-pair"><figure><h4>Each point is one condition</h4><svg id="cell-points-plot" viewBox="0 0 410 340" role="img" aria-label="Four conditions located by two neurons' responses"></svg></figure><div><h4>The same responses as numbers</h4><table class="population-table"><thead><tr><th>Condition</th><th>Neuron 1<br>z₁</th><th>Neuron 2<br>z₂</th></tr></thead><tbody id="cell-points-table"></tbody></table></div></div>
+</div>
+<h3>Rotating additive mixtures preserves distances</h3>
+<p>Now let both neurons receive both inputs. At the equal-mixture setting below, neuron 1 adds color and context; neuron 2 subtracts color from context. The factor \(1/\sqrt2\) sets their response scale. A prime marks a response after changing the input weights.</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}z'_1&=\frac{s+c}{\sqrt2},\\z'_2&=\frac{-s+c}{\sqrt2}.\end{aligned}\)</p>
+<p>For red in A, \(s=1\) and \(c=-1\). The inputs cancel in neuron 1, giving zero. In neuron 2 they add to \(-2\), giving \(-\sqrt2\approx-1.41\) after scaling. Move from separate inputs to equal mixtures and follow this condition in the plot and table.</p>
+<div class="lab population-step" id="mixing-lab"><div class="lab-toolbar"><div class="population-mixing-controls"><label>Move toward equal mixtures <output id="mix-angle-value"></output><input aria-label="Move toward equal mixtures" id="mix-angle" type="range" min="0" max="45" step="1" value="0"></label><button id="mix-equal">Set equal mixtures</button></div><button id="mixing-reset">Reset</button></div>
+<table class="population-table weight-table"><caption>Multiply each input by its weight, then add</caption><thead><tr><th>Response</th><th>Color weight</th><th>Context weight</th></tr></thead><tbody id="mix-weights"></tbody></table>
+<div class="figure-pair"><figure><h4>Points after changing the weights</h4><svg id="mixing-plot" viewBox="0 0 410 340" role="img" aria-label="Condition points as two input mixtures change"></svg></figure><div><h4>Responses after changing the weights</h4><table class="population-table"><thead><tr><th>Condition</th><th>Neuron 1<br>z′₁</th><th>Neuron 2<br>z′₂</th></tr></thead><tbody id="mix-responses"></tbody></table><p class="population-reading" id="mix-reading" aria-live="polite"></p></div></div>
+<h4>Distances before → after</h4><div class="metrics" id="mix-distances" aria-live="polite"></div>
+</div>
+<p>The four points turn together, keeping the same shape and size. This particular change of input weights is a <em>rotation</em>. At equal mixtures, the square has turned clockwise by 45°. Both neurons now mix color and context, while every distance between conditions remains unchanged. This example shows that individual neurons can acquire mixed selectivity while the arrangement of conditions retains its shape.</p>
+<details><summary>Why this mixing is a rotation</summary>
+<p>Each neuron takes a weighted sum of the two inputs, or equivalently a dot product between its weight vector and \((s,c)\). The slider chooses the weights through an angle \(\theta\) from 0° to 45°. Putting the two weight vectors into the rows of a matrix gives</p>
+<p class="input-key-equation">\(\displaystyle \begin{pmatrix}z'_1\\z'_2\end{pmatrix}=\begin{pmatrix}\cos\theta&\sin\theta\\-\sin\theta&\cos\theta\end{pmatrix}\begin{pmatrix}s\\c\end{pmatrix}.\)</p>
+<p>Multiplying each row by the input gives the two responses.</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}z'_1&=s\cos\theta+c\sin\theta,\\z'_2&=-s\sin\theta+c\cos\theta.\end{aligned}\)</p>
+<p>Collect each pair of coordinates into one complex number, using the first coordinate as its real part and the second as its imaginary part. This keeps the same two values in a different notation.</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}u&=s+ic,\\u'&=z'_1+iz'_2.\end{aligned}\)</p>
+<p>Substitute the matrix outputs into \(u'\), then group the terms multiplying \(s\) and those multiplying \(c\).</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}u'&=(s\cos\theta+c\sin\theta)+i(-s\sin\theta+c\cos\theta)\\&=s(\cos\theta-i\sin\theta)+c(\sin\theta+i\cos\theta).\end{aligned}\)</p>
+<p>Since \(i^2=-1\), the second bracket can be written as \(i\) times the first.</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}i(\cos\theta-i\sin\theta)&=i\cos\theta+\sin\theta\\&=\sin\theta+i\cos\theta.\end{aligned}\)</p>
+<p>Both terms now share the factor \(\cos\theta-i\sin\theta\). Taking it out gives</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}u'&=s(\cos\theta-i\sin\theta)+ic(\cos\theta-i\sin\theta)\\&=(s+ic)(\cos\theta-i\sin\theta)\\&=u(\cos\theta-i\sin\theta).\end{aligned}\)</p>
+<p>Thus the complex multiplier follows directly from the matrix outputs. Euler's formula writes this factor as \(\cos\theta-i\sin\theta=e^{-i\theta}\), so</p>
+<p class="input-key-equation">\(\displaystyle u'=u e^{-i\theta}.\)</p>
+<p>To see what this multiplication does geometrically, describe \(u\) by its distance \(\rho\) from \((0,0)\) and its angle \(\varphi\) from the positive horizontal axis. Red in context A gives a concrete example.</p>
+<figure class="polar-example" aria-labelledby="polar-title">
+<svg viewBox="0 0 480 325" role="img" aria-labelledby="polar-title polar-desc">
+<title id="polar-title">Distance and angle for red in context A</title>
+<desc id="polar-desc">The point (1, minus 1), representing u equals 1 minus i, lies below and to the right of zero. Its radius rho is square root of two. A clockwise arc from the positive horizontal axis marks phi equal to minus 45 degrees. Dashed projections mark s equals 1 and c equals minus 1.</desc>
+<defs><marker id="polar-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#222" stroke-width="1.2"/></marker></defs>
+<g fill="none" stroke="#999" stroke-width="1"><path d="M42 95H438M140 24V294" class="axis-spine"/><path d="M300 95V255H140" stroke-dasharray="4 5"/><path d="M295 95V100H300M140 250H145V255"/></g>
+<path d="M140 95L300 255" fill="none" stroke="#222" stroke-width="1.8"/>
+<path d="M194 95A54 54 0 0 1 178.18 133.18" fill="none" stroke="#222" stroke-width="1.2" marker-end="url(#polar-arrow)"/>
+<circle cx="140" cy="95" r="2.5" fill="#222"/><circle cx="300" cy="255" r="5.5" fill="#a33d39"/>
+<g class="polar-label"><text x="128" y="114" text-anchor="end">0</text><text x="447" y="100">s</text><text x="140" y="16" text-anchor="middle">c</text><text x="300" y="81" text-anchor="middle">s = 1</text><text x="126" y="260" text-anchor="end">c = −1</text><text x="211" y="129">φ = −45°</text><text x="172" y="210">ρ = √2</text><text x="314" y="253">Red · A</text><text x="314" y="276">(1, −1)</text></g>
+</svg>
+</figure>
+<p>The horizontal and vertical components recover the original coordinates.</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}s&=\rho\cos\varphi,\\c&=\rho\sin\varphi.\end{aligned}\)</p>
+<p>Applying Euler's formula to \(\varphi\) combines these components.</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}u&=s+ic\\&=\rho(\cos\varphi+i\sin\varphi)\\&=\rho e^{i\varphi}.\end{aligned}\)</p>
+<p>Thus red in A can be written either as \(1-i\) or as \(\sqrt2\,e^{-i\pi/4}\). They describe the same point, using coordinates in the first form and distance and angle in the second.</p>
+<p>Substitute this expression for \(u\) into the transformation \(u'=u e^{-i\theta}\) derived above.</p>
+<p class="input-key-equation">\(\displaystyle \begin{aligned}u'&=\rho e^{i\varphi}e^{-i\theta}\\&=\rho e^{i(\varphi-\theta)}.\end{aligned}\)</p>
+<p>The distance from the origin stays \(\rho\), and the angle decreases by \(\theta\). Every point therefore turns clockwise by the same angle. This is precisely a rotation.</p>
+</details>
+<h3>An interaction gives the four conditions a third dimension</h3>
+<p>Can an interaction change that arrangement? Return the first two neurons to \(z_1=s\) and \(z_2=c\), and add a third neuron with response \(z_3=\alpha sc\). This uses the same product interaction as \(\gamma sc\) in the first model, now isolated in one neuron with strength \(\alpha\). The vector \(\mathbf z\) collects all three responses, giving each condition three coordinates.</p>
+<div class="ms-equation"><div>\(\displaystyle \mathbf z(s,c)=(s,\ c,\ \alpha sc)^{\mathsf T}\)</div><span>(2)</span></div>
+<p>Start at \(\alpha=0\). Neuron 3 has the same response for every condition, so the four points remain in a plane. Increase \(\alpha\). Blue in A and red in B move upward because \(sc=+1\); red in A and blue in B move downward because \(sc=-1\).</p>
+<div class="lab population-step" id="population-lab"><div class="lab-toolbar"><div class="control-grid">
+<label>Interaction strength α <output id="geo-alpha-value"></output><input aria-label="Interaction strength α" id="geo-alpha" type="range" min="0" max="2" step=".05" value="0"></label>
+<label>View angle <output id="geo-view-value"></output><input aria-label="View angle" id="geo-view" type="range" min="-180" max="180" step="1" value="-35"></label>
+</div><button id="population-ms-reset">Reset</button></div>
+<figure class="geometry-view"><h4>One point per condition</h4><svg id="geometry-plot" viewBox="0 0 540 574" role="img" aria-label="Four conditions plotted by the responses of three model neurons"></svg></figure>
+<div class="metrics" id="geometry-results" aria-live="polite"></div>
+</div>
+<p>With a nonzero interaction, the four points occupy three dimensions. The next section asks what this added direction lets a downstream neuron compute from the population's responses.</p>
+</section>
+<section id="readout"><h2>Reading out task rules</h2>
+<p>A linear readout multiplies each response by a weight, adds an offset, and chooses Go when the total is positive. It chooses No-go when the total is negative.</p>
+<div class="ms-equation"><div>\(\displaystyle h=\mathbf w^{\mathsf T}\mathbf z+\beta\)</div><span>(3)</span></div>
+<p>Under the color rule, red means Go in both contexts. Under the context-switch rule, red means Go in A, while blue means Go in B. This second rule requires the conjunction of color and context.</p>
+<p>Keep the four conditions in the same response space. The plane where \(h=0\) separates the Go side from the No-go side. Each point is labeled with its required action. The same weights define one plane for all four conditions.</p>
+<div class="lab"><div class="lab-toolbar"><div class="control-grid three"><label>Task rule<select id="readout-task"><option value="color">Red means Go</option><option value="xor" selected>Switch the rule with context</option></select></label><label>Interaction strength α <output id="read-alpha-value"></output><input aria-label="Interaction strength α" id="read-alpha" type="range" min="0" max="2" step=".05" value="0"></label><label>View angle <output id="read-view-value"></output><input aria-label="Readout view angle" id="read-view" type="range" min="-180" max="180" step="1" value="-35"></label></div><button id="readout-reset">Reset</button></div>
+<p>Start with the plane that reads color alone. Clicking Fit adjusts the weights using the required actions for all four conditions. Fit the context-switch rule, then increase \(\alpha\) to lift the points apart. After fitting, the weights update when you change the task or interaction strength.</p>
+<div class="presets"><button id="fit-readout">Fit a linear readout</button></div>
+<svg id="readout-plot" viewBox="0 0 680 540" role="img" aria-label="Four neural responses and their decision plane"></svg>
+<p id="readout-state" role="status"></p>
+<div class="metrics" id="readout-results" aria-live="polite"></div>
+<details><summary>Set the weights yourself</summary><div class="control-grid">
+<label>Color weight <output id="read-ws-value"></output><input aria-label="Color weight" id="read-ws" type="range" min="-5" max="5" step=".05" value="1"></label>
+<label>Context weight <output id="read-wc-value"></output><input aria-label="Context weight" id="read-wc" type="range" min="-5" max="5" step=".05" value="0"></label>
+<label>Interaction weight <output id="read-wi-value"></output><input aria-label="Interaction weight" id="read-wi" type="range" min="-5" max="5" step=".05" value="0"></label>
+<label>Offset <output id="read-b-value"></output><input aria-label="Offset" id="read-b" type="range" min="-5" max="5" step=".05" value="0"></label></div></details>
+</div>
+<p>With no interaction coordinate, the context-switch rule assigns opposite corners of the square the same action. A straight boundary cannot isolate both corners from the other two. When the interaction is present, a weight on that coordinate implements the rule directly.</p>
+<p>This is the computational argument behind nonlinear mixed selectivity. Diverse interactions create features from which simple readouts can implement more input–output rules. Rigotti et al. related this population capacity to performance in a sequence-memory task. <a href="#ref-rigotti">[1]</a> The next question is whether a rule learned from familiar conditions also works in new ones.</p>
+</section>
+<section id="generalization"><h2>Classification and generalization</h2>
+<p>The previous readout used the required actions for all four conditions. Now ask whether a rule learned only in A also works in B. Keep the same four conditions and the same responses \(\mathbf z=(s,c,\alpha sc)\). We will compare generalization of the color rule with classification of the combination rule.</p>
+<h3>A shared color direction supports generalization across contexts</h3>
+<p>Begin with \(\alpha=0\). The task is red means Go and blue means No-go in both contexts. Train a readout using only the two conditions in A. The decision plane below separates red from blue at \(z_1=0\).</p>
+<p>Reveal the two conditions in B without changing that plane. Red and blue fall on the same sides as they did in A. The rule transfers because the color difference points in the same direction in both contexts. This is <em>generalization</em> to conditions excluded from readout training.</p>
+<div class="lab generalization-demo" id="transfer-lab">
+<div class="lab-toolbar"><div class="population-mixing-controls"><button id="transfer-reveal" aria-pressed="false">Reveal context B</button><label>View angle <output id="transfer-view-value"></output><input aria-label="Transfer view angle" id="transfer-view" type="range" min="-180" max="180" step="1" value="-35"></label></div><button id="transfer-reset">Reset</button></div>
+<svg id="transfer-plot" viewBox="0 0 680 540" role="img" aria-label="A color readout trained in context A, with context B held out"></svg>
+<div class="metrics" id="transfer-results" aria-live="polite"></div>
+</div>
+<h3>An interaction can add classification capacity while preserving generalization</h3>
+<p>The previous section showed why the combination rule needs an interaction. Now test whether adding it preserves color generalization. Increase \(\alpha\) from zero to 0.5. The first two responses stay the same. The new response \(z_3=\alpha sc\) moves red in A and blue in B downward, and the other pair upward. A horizontal plane at \(z_3=0\), with Go below it, now separates the combination rule.</p>
+<p>For the color rule, train the readout on A at each value of \(\alpha\), then keep its plane fixed when testing B. In A, both \(z_1\) and \(z_3\) distinguish red from blue, and this readout uses both. In B, the color response keeps the same sign, but the interaction response reverses sign. At \(\alpha=0.5\), the color response still keeps both B points on their correct sides.</p>
+<div class="lab" id="balance-lab">
+<div class="lab-toolbar"><div class="control-grid"><label>Interaction strength α <output id="balance-alpha-value"></output><input aria-label="Shared interaction strength" id="balance-alpha" type="range" min="0" max="1.5" step=".05" value="0"></label><label>View angle <output id="balance-view-value"></output><input aria-label="Comparison view angle" id="balance-view" type="range" min="-180" max="180" step="1" value="-35"></label></div><button id="balance-reset">Reset</button></div>
+<div class="presets"><button id="balance-example">Set α to 0.5</button></div>
+<div class="figure-pair balance-views">
+<figure><h4>Color rule · train A, test B</h4><svg id="balance-color-plot" viewBox="0 0 400 434" role="img" aria-label="Color generalization using weights fitted only in A"></svg><div class="metrics" id="balance-color-results" aria-live="polite"></div></figure>
+<figure><h4>Combination rule · all four conditions</h4><svg id="balance-combination-plot" viewBox="0 0 400 434" role="img" aria-label="Combination classification with a horizontal decision plane"></svg><div class="metrics" id="balance-combination-results" aria-live="polite"></div></figure>
+</div>
+<p id="balance-observation" class="population-reading" aria-live="polite"></p>
+</div>
+<p>Above \(\alpha=1\), the interaction contribution dominates this learned color readout and reverses its decisions in B. The color information remains in \(z_1\); a readout using that response alone would still generalize. The combination rule remains separable.</p>
+<p>This example draws on Bernardi et al. (2020). A population can support complex classification while preserving generalization when its geometry retains shared structure as well as differences between specific combinations. Here, shared color structure supports transfer across contexts, and the interaction direction supports the combination rule. <a href="#ref-bernardi">[2]</a></p>
+</section>
+<section id="reliability"><h2>Coding under noise</h2>
+<p>So far, each condition has had a fixed mean response. Now let responses fluctuate from trial to trial. With the same four color–context conditions, can the way they are encoded make them less likely to be confused?</p>
+<p>To compare resistance to noise, we construct two populations with the same number of neurons, give them equal response budgets, and compare how often conditions are confused. This follows the coding comparison in Johnston, Palmer and Freedman (2020). <a href="#ref-johnston">[3]</a></p>
+<p>The first population has four neurons, one each for blue, red, A and B. A red stimulus in A activates the red neuron and the A neuron. Each neuron responds to one variable regardless of the other.</p>
+<p>The second population also has four neurons, one for each color–context combination. Red in A activates only the red-in-A neuron. For this neuron, changing color affects its response in A but has no effect in B. The color effect therefore depends on context, giving nonlinear mixed selectivity. Here 1 means an active model response and 0 means inactive.</p>
+<div class="lab" id="code-build-lab">
+<div class="lab-toolbar"><label class="select-label">Condition<select id="code-condition"><option value="0">Blue · A</option><option value="1" selected>Red · A</option><option value="2">Blue · B</option><option value="3">Red · B</option></select></label><button id="code-build-reset">Reset</button></div>
+<div class="figure-pair code-tables"><figure><h4>Separate features · four neurons</h4><div id="code-separate-table"></div></figure><figure><h4>Feature combinations · four neurons</h4><div id="code-conjunction-table"></div></figure></div>
+</div>
+<h3>Combination coding increases the smallest distance at equal response budgets</h3>
+<p>To compare their arrangement at the same overall response scale, we give each population the same sum of squared responses. For this demonstration, that sum is the response budget.</p>
+<p>For equal budgets, each active response in the separate code becomes \(1/\sqrt{2}\), about 0.71, while the combination code stays at 1. Two squared responses of \(1/\sqrt{2}\) use the same budget as one squared response of 1. Both populations still use four neurons.</p>
+<p>The two response columns below form vectors \(\mathbf r_{\mathrm{Blue\ A}}\) and \(\mathbf r_{\mathrm{Red\ A}}\). Their distance is the Euclidean norm of their difference.</p>
+<p class="input-key-equation">\(\displaystyle d=\left\|\mathbf r_{\mathrm{Red\ A}}-\mathbf r_{\mathrm{Blue\ A}}\right\|_2.\)</p>
+<div class="distance-example" id="distance-separate-example">
+<p>In the separate code, with a response budget of 1, the two vectors are</p>
+<table class="population-table reliability-table distance-response-table"><thead><tr><th scope="col">Neuron</th><th scope="col">Blue A<br>response</th><th scope="col">Red A<br>response</th></tr></thead><tbody>
+<tr><th scope="row">Blue</th><td>\(1/\sqrt{2}\)</td><td>0</td></tr>
+<tr><th scope="row">Red</th><td>0</td><td>\(1/\sqrt{2}\)</td></tr>
+<tr><th scope="row">A</th><td>\(1/\sqrt{2}\)</td><td>\(1/\sqrt{2}\)</td></tr>
+<tr><th scope="row">B</th><td>0</td><td>0</td></tr>
+</tbody></table>
+<p class="input-key-equation">\(\displaystyle d_{\mathrm{separate}}=1.\)</p>
+</div>
+<div class="distance-example" id="distance-combination-example">
+<p>In the combination code, with the same budget, they are</p>
+<table class="population-table reliability-table distance-response-table"><thead><tr><th scope="col">Neuron</th><th scope="col">Blue A<br>response</th><th scope="col">Red A<br>response</th></tr></thead><tbody>
+<tr><th scope="row">Blue A</th><td>1</td><td>0</td></tr>
+<tr><th scope="row">Red A</th><td>0</td><td>1</td></tr>
+<tr><th scope="row">Blue B</th><td>0</td><td>0</td></tr>
+<tr><th scope="row">Red B</th><td>0</td><td>0</td></tr>
+</tbody></table>
+<p class="input-key-equation">\(\displaystyle d_{\mathrm{combination}}=\sqrt{2}\approx1.41.\)</p>
+</div>
+<p>The same pair of conditions is therefore farther apart in the combination code, even though both populations have the same response budget.</p>
+<p>Each axis below represents one of the four neurons in the response table. Each point represents one condition, located by its four responses.</p>
+<p>The four axes are shown as a schematic projection. Rotating the view changes the lengths you see on the screen. The distance reported below each plot is calculated from all four neuron responses. Select a pair to highlight its connecting edge in both populations.</p>
+<div class="lab" id="code-budget-lab">
+<div class="lab-toolbar"><div class="control-grid"><label>Compare two conditions<select id="code-geometry-pair"><option value="0,1">Blue A / Red A</option><option value="0,2">Blue A / Blue B</option><option value="0,3">Blue A / Red B</option><option value="1,2">Red A / Blue B</option><option value="1,3">Red A / Red B</option><option value="2,3">Blue B / Red B</option></select></label><label>View angle <output id="code-geometry-view-value"></output><input id="code-geometry-view" aria-label="Code geometry view angle" type="range" min="-180" max="180" step="1" value="0"></label></div><button id="code-budget-reset">Reset</button></div>
+<div class="figure-pair"><figure><h4>Separate features</h4><svg id="code-separate-geometry" viewBox="0 0 400 430" role="img" aria-label="Four conditions in the separate code"></svg><div id="code-separate-distance" class="metrics" aria-live="polite"></div></figure><figure><h4>Feature combinations</h4><svg id="code-conjunction-geometry" viewBox="0 0 400 430" role="img" aria-label="Four conditions in the combination code"></svg><div id="code-conjunction-distance" class="metrics" aria-live="polite"></div></figure></div>
+</div>
+<p>At equal response budgets, pairs that share one feature are farther apart in the combination code. Pairs that differ in both features have the same distance in the two codes. The smallest distance therefore increases. This matters because the closest responses are the easiest to confuse.</p>
+<h3>Greater separation reduces errors under the same noise</h3>
+<p>Keep the same four-neuron codes and response budgets of 1, and select two conditions. To see whether noise carries a response across the boundary between them, we now view their separation along the horizontal axis. The large markers are their mean responses, with their midpoint at zero. The vertical axis shows noise in one perpendicular direction; both axes use the response units from above.</p>
+<p>Each small point is one simulated trial. Color and shape identify the condition presented. Independent Gaussian noise moves responses away from their means; both panels use the same noise displacements. The decoder identifies which of the two conditions was presented by choosing the nearer mean. Its boundary is the vertical line at zero, and black rings mark trials assigned to the wrong condition. Movement perpendicular to the line joining the means leaves the choice unchanged.</p>
+<div class="lab" id="code-pair-lab">
+<div class="lab-toolbar"><div class="control-grid"><label>Compare two conditions<select id="code-pair"><option value="0,1">Blue A / Red A</option><option value="0,2">Blue A / Blue B</option><option value="0,3">Blue A / Red B</option><option value="1,2">Red A / Blue B</option><option value="1,3">Red A / Red B</option><option value="2,3">Blue B / Red B</option></select></label><label>Noise standard deviation σ <output id="code-pair-sigma-value"></output><input id="code-pair-sigma" aria-label="Pair comparison noise" type="range" min=".1" max=".8" step=".01" value=".35"></label></div><button id="code-pair-reset">Reset</button></div>
+<div class="presets"><button id="code-cloud-resample">Draw new trials</button></div>
+<div class="figure-pair"><figure><h4>Separate features</h4><svg id="code-separate-cloud" viewBox="0 0 400 300" role="img" aria-label="Noisy responses for a pair of conditions with separate coding"></svg><div id="code-separate-pair-result" class="metrics" aria-live="polite"></div></figure><figure><h4>Feature combinations</h4><svg id="code-conjunction-cloud" viewBox="0 0 400 300" role="img" aria-label="Noisy responses for a pair of conditions with combination coding"></svg><div id="code-conjunction-pair-result" class="metrics" aria-live="polite"></div></figure></div>
+</div>
+<p>For a pair that shares one feature, the combination code puts each mean farther from the boundary, reducing the chance of crossing it. Select blue in A and red in B, which differ in both features. Their separations match, and so do their error probabilities.</p>
+<p>This is the reliability argument in Johnston et al. Mixing features can place easily confused conditions farther apart at matched resources, allowing a noisy population to transmit information more reliably. <a href="#ref-johnston">[3]</a></p>
+<p>This notebook used the same four color–context conditions and interactive models to connect classification, generalization, and reliability under noise. We first distinguished additive responses from nonlinear interactions. Moving from cells to populations showed how changing individual neurons’ tuning can preserve the population’s geometry, while adding an interaction can create a new direction that lets a linear readout implement a context-dependent rule. We then explored how the same population can support complex classification and generalization when it retains structure shared across contexts. Finally, matching response budgets and adding noise showed how separating nearby conditions can reduce confusion. Together, these demonstrations connect what individual neurons respond to with what a population allows a downstream circuit to do.</p>
+<p>Many questions remain. How are these mixtures formed? How do learning and circuit dynamics shape them, and how does the brain select which variables to mix as tasks change? These questions extend the story from what mixed selectivity makes possible to how neural circuits produce and control it.</p>
+</section>
+<section id="references" class="references"><h2>References</h2>
+<ol>
+<li id="ref-rigotti">Rigotti M, et al. (2013). <a href="https://doi.org/10.1038/nature12160">The importance of mixed selectivity in complex cognitive tasks.</a> <em>Nature</em> 497, 585–590.</li>
+<li id="ref-bernardi">Bernardi S, et al. (2020). <a href="https://doi.org/10.1016/j.cell.2020.09.031">The geometry of abstraction in the hippocampus and prefrontal cortex.</a> <em>Cell</em> 183, 954–967.e21.</li>
+<li id="ref-johnston">Johnston WJ, Palmer SE, Freedman DJ (2020). <a href="https://doi.org/10.1371/journal.pcbi.1007544">Nonlinear mixed selectivity supports reliable neural computation.</a> <em>PLoS Computational Biology</em> 16, e1007544.</li>
+</ol>
+</section>
+<footer><a href="#top">Back to the question</a><a href="index.html">Notebook 01 · Orientation selectivity</a></footer>
+</main></div>
+<noscript><p class="no-script">Enable JavaScript to explore the models. The text, mathematics and references remain available below.</p></noscript>
+</body></html>

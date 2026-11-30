@@ -2,9 +2,10 @@ import { mkdir, copyFile, readFile, writeFile, readdir, cp } from 'node:fs/promi
 import { createHash } from 'node:crypto';
 import { sourceZip } from './source-zip.mjs';
 import { renderMath } from './render-math.mjs';
+import { exportOfflineMixed } from './offline-mixed.mjs';
 await mkdir('dist', { recursive: true });
 for (const name of await readdir('src')) {
-  if (name === 'index.html') await writeFile('dist/index.html', renderMath(await readFile('src/index.html','utf8')));
+  if (name.endsWith('.html')) await writeFile('dist/' + name, renderMath(await readFile('src/' + name,'utf8')));
   else await copyFile('src/' + name, 'dist/' + name);
 }
 await mkdir('dist/math', { recursive:true });
@@ -12,6 +13,7 @@ await copyFile('node_modules/katex/dist/katex.min.css','dist/math/katex.min.css'
 await cp('node_modules/katex/dist/fonts','dist/math/fonts',{recursive:true});
 await copyFile('node_modules/katex/LICENSE','dist/math/LICENSE.txt');
 await copyFile('LICENSE', 'dist/LICENSE.txt');
+await exportOfflineMixed();
 const files = ['README.md', 'LICENSE', 'package.json', 'package-lock.json', '.gitignore'];
 for (const directory of ['src', 'scripts', 'tests', 'docs']) {
   for (const name of await readdir(directory)) files.push(directory + '/' + name);
