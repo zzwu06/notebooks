@@ -20,5 +20,10 @@ test('navigation returns from references to a long expanded mathematics section'
  // Resizing changes the reading line and recalculates the selection.
  win.innerHeight=200;events.resize();frame();
  assert.equal(links[0].classList.active,true);
+ doc.scrollingElement={scrollTop:800,clientHeight:200,scrollHeight:1000};
+ events.scroll();frame();
+ assert.equal(links[1].attributes['aria-current'],'location');
+ doc.scrollingElement.scrollTop=750;events.scroll();frame();
+ assert.equal(links[0].attributes['aria-current'],'location');
  assert.equal(links.filter(l=>l.classList.active).length,1);
 });

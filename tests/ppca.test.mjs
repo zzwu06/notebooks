@@ -33,7 +33,8 @@ test('two symbolic derivations precede the only application', () => {
   const html = readFileSync(new URL('../dist/probabilistic-pca.html', import.meta.url), 'utf8');
   const nav = html.match(/<nav[^>]*>([\s\S]*?)<\/nav>/)[1];
   assert.deepEqual([...nav.matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)].map(m=>m.slice(1)), [
-    ['parameter-estimation','Parameter estimation'], ['latent-variable-inference','Inference']
+    ['parameter-estimation','Parameter estimation'], ['latent-variable-inference','Inference'],
+    ['recordings','Applying PPCA to neural recordings'], ['references','References']
   ]);
   const [math, end] = html.split('<section id="recordings">');
   assert.doesNotMatch(math, /<details|<table|<figure|<button|<input|grating|six trials|two neurons|simulated/i);

@@ -1,17 +1,22 @@
-.ppca header {
-  max-width: 1320px;
+.ppca header, .ppca .layout {
+  width: min(874px, 100% - 48px);
+  padding: 0;
   margin: auto;
 }
 .ppca .layout {
-  grid-template-columns: 210px minmax(0, 790px);
-  gap: 64px;
-  max-width: 1240px;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 36px;
 }
 .ppca main { min-width: 0; }
-.ppca .hero { padding-bottom: 18px; }
-.ppca .hero h1 { max-width: 710px; }
-.ppca section { padding-top: 45px; }
-.ppca p { max-width: 740px; }
+.ppca aside { padding-top: 30px; }
+.ppca aside nav { margin: 15px 0; }
+.ppca aside a { font-size: 13px; text-wrap: balance; }
+.ppca aside a.active::before { position: absolute; transform: translateX(-15px); }
+.ppca .hero { padding: 24px 0; }
+.ppca .hero h1 { margin: 0; font-size: 42px; }
+.ppca section { padding-top: 34px; }
+.ppca h2 { font-size: 28px; }
+.ppca .ppca-references { padding-left: 22px; overflow-wrap: anywhere; }
 .ppca .ppca-equation {
   min-width: 0;
   max-width: 100%;
@@ -39,18 +44,20 @@
   padding: 42px 0 55px;
   font: .86rem/1.5 system-ui, sans-serif;
 }
-@media (max-width: 950px) {
-  .ppca .layout { grid-template-columns: 170px minmax(0, 1fr); gap: 32px; }
+@media (max-width: 835px) {
+  .ppca header, .ppca .layout { width: min(650px, 100% - 36px); }
+  .ppca .layout { display: block; }
+  .ppca aside { position: static; padding-top: 6px; }
+  .ppca aside .eyebrow { margin-bottom: 8px; }
+  .ppca aside nav { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; }
+  .ppca aside a.active::before { content: none; }
+  .ppca .hero { padding: 24px 0 12px; }
+  .ppca .hero h1 { font-size: clamp(31px, 7.8vw, 40px); letter-spacing: -.03em; }
 }
-@media (max-width: 680px) {
-  .ppca .layout { display: block; padding: 0 18px; }
-  .ppca aside { position: static; padding-top: 8px; }
-  .ppca aside nav { display: flex; flex-wrap: wrap; gap: 2px 15px; margin: 9px 0 0; }
-  .ppca aside nav a { font-size: .84rem; }
-  .ppca .hero { padding-top: 22px; }
-  .ppca .hero h1 { font-size: clamp(33px, 7.8vw, 47px); letter-spacing: -.03em; }
-  .ppca section { padding-top: 33px; }
+@media (max-width: 600px) {
+  .ppca aside nav { display: grid; grid-template-columns: 2fr 1fr; gap: 0 12px; }
   .ppca .ppca-equation { font-size: .92rem; }
+  .ppca h2 { font-size: 25px; }
 }
 @media (max-width: 340px) {
   .ppca .ppca-equation { font-size: .81rem; }

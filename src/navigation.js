@@ -12,6 +12,11 @@ export function setupNavigation(doc = document, win = window) {
     for (const entry of entries) {
       if (entry.section.getBoundingClientRect().top <= readingLine) active = entry;
     }
+    // Short final sections may never reach the reading line.
+    const root = doc.scrollingElement;
+    if (root && root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 1) {
+      active = entries.at(-1);
+    }
     for (const entry of entries) {
       const selected = entry === active;
       entry.link.classList.toggle('active', selected);
