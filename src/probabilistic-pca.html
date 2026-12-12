@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Derive probabilistic PCA from neural responses, from maximum likelihood estimation to single-trial posterior inference.">
+<title>Probabilistic PCA · Research Notes</title>
+<link rel="stylesheet" href="math/katex.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ppca.css">
+<script type="module" src="ppca-demo.js"></script>
+</head>
+<body class="ppca" id="top">
+<a class="skip" href="#article">Skip to article</a>
+<header><a class="brand" href="/notebook/">Research Notes</a><a href="/">Zezhao Wu</a></header>
+
+<div class="layout">
+<aside>
+<p class="eyebrow">Research notebook / 03</p>
+<nav aria-label="Contents">
+<a href="#parameter-estimation">Parameter estimation</a>
+<a href="#latent-variable-inference">Inference</a>
+</nav>
+</aside>
+
+<main id="article">
+<div class="hero"><h1>Probabilistic PCA</h1></div>
+<div id="principles">
+<section id="parameter-estimation">
+<h2>Parameter estimation</h2>
+<p>Let \(\mathbf x_1,\ldots,\mathbf x_N\in\mathbb R^d\) be independent observations. For a fixed latent dimension \(1\le q\lt d\), probabilistic principal component analysis (PPCA) estimates the mean \(\boldsymbol\mu\in\mathbb R^d\), the loading matrix \(W\in\mathbb R^{d\times q}\) and the noise variance \(\sigma^2>0\) by maximum likelihood. <a href="#ref-tipping">[1]</a></p>
+
+<h3 id="model">1. From the generative model to the observation distribution</h3>
+<p>For each observation, let \(\mathbf z_n\in\mathbb R^q\) and \(\boldsymbol\epsilon_n\in\mathbb R^d\) be independent. The pairs \((\mathbf z_n,\boldsymbol\epsilon_n)\) are independent across observations. The generative model is</p>
+<div class="ppca-equation">\[\begin{aligned}
+\mathbf x_n &= \boldsymbol\mu+W\mathbf z_n+\boldsymbol\epsilon_n,\\
+\mathbf z_n &\sim \mathcal N(\mathbf 0,I_q),\\
+\boldsymbol\epsilon_n &\sim \mathcal N(\mathbf 0,\sigma^2 I_d),
+\quad \sigma^2>0.
+\end{aligned}\]</div>
+<p>For any \(\mathbf a\in\mathbb R^d\), the projection \(\mathbf a^\top\mathbf x_n\) is a constant plus two independent Gaussian scalar terms. Since every linear projection is Gaussian, the whole response vector is multivariate Gaussian.</p>
+<div class="ppca-equation">\[\begin{aligned}
+\mathbf a^\top\mathbf x_n
+&=\mathbf a^\top\boldsymbol\mu+\mathbf a^\top W\mathbf z_n+\mathbf a^\top\boldsymbol\epsilon_n .
+\end{aligned}\]</div>
+<p>Both random terms have mean zero. Expand the covariance before applying independence.</p>
+<div class="ppca-equation">\[\begin{aligned}
+\mathbb E[\mathbf x_n]&=\boldsymbol\mu+W\mathbb E[\mathbf z_n]+\mathbb E[\boldsymbol\epsilon_n]\\
+&=\boldsymbol\mu.
+\end{aligned}\]</div>
+<div class="ppca-equation">\[\begin{aligned}
+C&=\operatorname{Cov}(\mathbf x_n)\\
+&=\mathbb E[(\mathbf x_n-\boldsymbol\mu)(\mathbf x_n-\boldsymbol\mu)^\top]\\
+&=\mathbb E[(W\mathbf z_n+\boldsymbol\epsilon_n)(W\mathbf z_n+\boldsymbol\epsilon_n)^\top]\\
+&=W\mathbb E[\mathbf z_n\mathbf z_n^\top]W^\top\allowbreak+W\mathbb E[\mathbf z_n\boldsymbol\epsilon_n^\top]\allowbreak+\mathbb E[\boldsymbol\epsilon_n\mathbf z_n^\top]W^\top\allowbreak+\mathbb E[\boldsymbol\epsilon_n\boldsymbol\epsilon_n^\top]\\
+&=WW^\top+\sigma^2 I_d.
+\end{aligned}\]</div>
+<p>The two cross terms vanish because the latent state and the noise are independent and both have mean zero. The second moments of \(\mathbf z_n\) and \(\boldsymbol\epsilon_n\) are \(I_q\) and \(\sigma^2 I_d\), respectively. Thus \(\mathbf x_n\sim\mathcal N(\boldsymbol\mu,C)\).</p>
+<p>To write a Gaussian density, we need \(C^{-1}\) and \(\det C>0\). For every nonzero \(\mathbf v\), we have</p>
+<div class="ppca-equation">\[\begin{aligned}
+\mathbf v^\top C\mathbf v
+&=\|W^\top\mathbf v\|^2+\sigma^2\|\mathbf v\|^2>0.
+\end{aligned}\]</div>
+<p>So \(C\) is symmetric positive definite. Its eigenvalues are positive, which makes it invertible and gives a positive determinant.</p>
+
+<h3>2. Write the likelihood and estimate the mean</h3>
+<p>For \(\theta=(\boldsymbol\mu,W,\sigma^2)\), the density of a single observation is</p>
+<div class="ppca-equation">\[
+\begin{aligned}
+p(\mathbf x_n\mid\theta)\allowbreak&=\frac{1}{(2\pi)^{d/2}(\det C)^{1/2}}\allowbreak\exp\!\bigl[-\tfrac12(\mathbf x_n-\boldsymbol\mu)^\top C^{-1}(\mathbf x_n-\boldsymbol\mu)\bigr].
+\end{aligned}
+\]</div>
+<p>Independence across observations lets us multiply their densities. Taking logs turns the product into a sum.</p>
+<div class="ppca-equation">\[\begin{aligned}
+L(\theta)&=\prod_{n=1}^{N}p(\mathbf x_n\mid\theta),\\
+\ell(\theta)&=\log L(\theta)\\
+&=-\frac{Nd}{2}\log(2\pi)-\frac N2\log\det C\allowbreak-\frac12\sum_n(\mathbf x_n-\boldsymbol\mu)^\top\allowbreak C^{-1}(\mathbf x_n-\boldsymbol\mu).
+\end{aligned}\]</div>
+<p>For fixed \(C\), only the last term depends on \(\boldsymbol\mu\). Center each observation at the sample mean, and write \(\mathbf d\) for the displacement from the candidate mean to the sample mean.</p>
+<div class="ppca-equation">\[\begin{aligned}
+\bar{\mathbf x}&=\frac1N\sum_{n=1}^N\mathbf x_n,\\
+\mathbf y_n&=\mathbf x_n-\bar{\mathbf x},\\
+\sum_n\mathbf y_n&=\mathbf 0,\\
+\mathbf d&=\bar{\mathbf x}-\boldsymbol\mu,\\
+\mathbf x_n-\boldsymbol\mu&=\mathbf y_n+\mathbf d .
+\end{aligned}\]</div>
+<p>Expanding the quadratic form gives two identical cross terms because \(C^{-1}\) is symmetric. Their sum vanishes when we sum over observations.</p>
+<div class="ppca-equation">\[\begin{aligned}
+&\sum_n(\mathbf x_n-\boldsymbol\mu)^\top C^{-1}(\mathbf x_n-\boldsymbol\mu)\\
+&=\sum_n(\mathbf y_n+\mathbf d)^\top C^{-1}(\mathbf y_n+\mathbf d)\\
+&=\sum_n\mathbf y_n^\top C^{-1}\mathbf y_n\allowbreak+2\mathbf d^\top C^{-1}\sum_n\mathbf y_n\allowbreak+N\mathbf d^\top C^{-1}\mathbf d\\
+&=\sum_n\mathbf y_n^\top C^{-1}\mathbf y_n\allowbreak+N\mathbf d^\top C^{-1}\mathbf d.
+\end{aligned}\]</div>
+<p>For \(\mathbf d\ne\mathbf 0\), take \(\mathbf v=C^{-1}\mathbf d\). Then \(\mathbf d=C\mathbf v\), so \(\mathbf d^\top C^{-1}\mathbf d=\mathbf v^\top C\mathbf v>0\). This penalty vanishes only at \(\mathbf d=\mathbf 0\). For every valid \(C\), the unique maximizer over \(\boldsymbol\mu\) is \(\widehat{\boldsymbol\mu}=\bar{\mathbf x}\).</p>
+
+<h3 id="sample-covariance">3. Use the trace to turn a sum over observations into a covariance objective</h3>
+<p>With the mean fixed at \(\bar{\mathbf x}\), define the empirical covariance \(S=N^{-1}\sum_n\mathbf y_n\mathbf y_n^\top\). Each quadratic form is a scalar, so it equals its own trace. Cycling the factors puts the outer product \(\mathbf y_n\mathbf y_n^\top\) inside the trace.</p>
+<div class="ppca-equation">\[\begin{aligned}
+\sum_n\mathbf y_n^\top C^{-1}\mathbf y_n
+&=\sum_n\operatorname{tr}(\mathbf y_n^\top C^{-1}\mathbf y_n)\\
+&=\sum_n\operatorname{tr}(C^{-1}\mathbf y_n\mathbf y_n^\top)\\
+&=\operatorname{tr}\bigl(C^{-1}\textstyle\sum_n\mathbf y_n\mathbf y_n^\top\bigr)\\
+&=N\operatorname{tr}(C^{-1}S).
+\end{aligned}\]</div>
+<p>Multiplying the log likelihood by \(-2/N\) and dropping its constant term gives the following minimization problem.</p>
+<div class="ppca-equation">\[\begin{aligned}
+J(C)&=\log\det C+\operatorname{tr}(C^{-1}S),\\
+C&=WW^\top+\sigma^2 I_d .
+\end{aligned}\]</div>
+<p>\(S\) is the sample covariance of the observations. The likelihood sees \(W\) and \(\sigma^2\) through \(C\), so fitting the two remaining parameters amounts to finding the best covariance within the PPCA family.</p>
+
+<h3>4. Identify the constraint PPCA puts on the eigenvalues</h3>
+<p>The empirical covariance is symmetric positive semidefinite because \(\mathbf a^\top S\mathbf a=N^{-1}\sum_n(\mathbf a^\top\mathbf y_n)^2\ge 0\). Its eigenvectors are the columns of the orthogonal matrix \(U\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+S&=U\Lambda U^\top,\\
+\Lambda&=\operatorname{diag}(\lambda_1,\ldots,\lambda_d),\\
+\lambda_1&\ge\cdots\ge\lambda_d\ge 0.
+\end{aligned}\]</div>
+<p>For the model, set \(B=WW^\top\) and \(s=\sigma^2\). Because \(\mathbf v^\top B\mathbf v=\|W^\top\mathbf v\|^2\) and \(\operatorname{rank}(B)\le q\), \(B\) has at most \(q\) positive eigenvalues. Adding \(sI_d\) keeps its eigenvectors and shifts every eigenvalue by \(s\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+B&=V\operatorname{diag}(b_1,\dots,b_q,0,\dots,0)V^\top,\\
+C&=V\Gamma V^\top,\\
+\Gamma&=\operatorname{diag}(c_1,\ldots,c_d),\\
+c_i&=\begin{cases}
+b_i+s\ge s & i\le q,\\
+s & i>q.
+\end{cases}
+\end{aligned}\]</div>
+<p>Here \(V\) is orthogonal and \(c_1\ge\cdots\ge c_d>0\). Conversely, any orthonormal axes with these eigenvalues give a valid PPCA covariance. Take the first \(q\) axes and scale column \(i\) by \(\sqrt{c_i-s}\) to construct \(W\). PPCA therefore lets up to \(q\) population directions carry extra variance above one common floor.</p>
+
+<h3 id="fit">5. Show why the model axes align with the data axes</h3>
+<p>First hold all \(c_i\) fixed and vary \(V\). The term \(\log\det C=\sum_i\log c_i\) stays fixed. Use \(C^{-1}=V\Gamma^{-1}V^\top\) and set \(Q=V^\top U\), the orthogonal matrix of overlaps between model axes and data axes.</p>
+<div class="ppca-equation">\[\begin{aligned}
+\operatorname{tr}(C^{-1}S)
+&=\operatorname{tr}(V\Gamma^{-1}V^\top U\Lambda U^\top)\\
+&=\operatorname{tr}(\Gamma^{-1}Q\Lambda Q^\top)\\
+&=\sum_{i,j}\frac{\lambda_j}{c_i}\,Q_{ij}^2.
+\end{aligned}\]</div>
+
+<p>Set \(P_{ij}=Q_{ij}^2\). All entries are nonnegative, and the entries in each row and in each column sum to one. We will bound \(T(P)=\sum_{i,j}(\lambda_j/c_i)P_{ij}\) over all matrices with these properties.</p>
+<p>If \(P_{11}\lt1\), there must be a positive entry \(P_{1j}\) in the rest of row 1 and a positive entry \(P_{i1}\) in the rest of column 1. Take \(\delta=\min(P_{1j},P_{i1})\). Apply the following changes to the four entries in rows \(1,i\) and columns \(1,j\).</p>
+<div class="ppca-equation">\[
+\begin{pmatrix}+\delta &-\delta\\-\delta &+\delta\end{pmatrix}.
+\]</div>
+<p>The exchange preserves row and column sums and keeps every entry nonnegative. The change in the objective is</p>
+<div class="ppca-equation">\[\begin{aligned}
+\Delta T &=\delta\left(\frac{\lambda_1}{c_1}-\frac{\lambda_j}{c_1}
+-\frac{\lambda_1}{c_i}+\frac{\lambda_j}{c_i}\right)\\
+&=\delta(\lambda_1-\lambda_j)
+ \left(\frac1{c_1}-\frac1{c_i}\right)\le 0 .
+\end{aligned}\]</div>
+<p>Each exchange removes at least one positive off-diagonal entry in row 1 or column 1 and adds none there. Repeat until \(P_{11}=1\), then apply the same argument to the remaining submatrix. This finite process reaches \(I_d\) with no increase in \(T\). The bound is achievable by a real choice of axes because \(V=U\) gives \(Q=P=I_d\).</p>
+<div class="ppca-equation">\[
+\operatorname{tr}(C^{-1}S)\ge \sum_{i=1}^d \frac{\lambda_i}{c_i}.
+\]</div>
+<p>One optimal choice pairs the largest data variance with the largest model variance, then pairs the rest in order. Tied eigenvalues can allow multiple choices of axes.</p>
+
+<h3>6. Find the fitted variances along those axes</h3>
+<p>With the axes aligned, the first \(q\) model variances can vary separately. The remaining \(d-q\) variances all equal \(s=\sigma^2\). Substituting into the objective gives</p>
+<div class="ppca-equation">\[\begin{aligned}
+J&=\sum_{i=1}^d\left(\log c_i+\frac{\lambda_i}{c_i}\right)\\
+&=\sum_{i=1}^q\left(\log c_i+\frac{\lambda_i}{c_i}\right)\allowbreak+(d-q)\log s+\frac{\sum_{i=q+1}^d\lambda_i}{s}.
+\end{aligned}\]</div>
+<p>Temporarily optimize these terms separately over positive variances. Their derivatives are</p>
+<div class="ppca-equation">\[\begin{aligned}
+\frac{\partial J}{\partial c_i}
+&=\frac{c_i-\lambda_i}{c_i^2}\quad (i\le q),\\
+\frac{\partial J}{\partial s}
+&=\frac{(d-q)s-\sum_{i=q+1}^d\lambda_i}{s^2}.
+\end{aligned}\]</div>
+<p>If the discarded eigenvalues have a positive mean, the derivatives change sign from negative to positive at the following individual minima.</p>
+<div class="ppca-equation">\[\begin{aligned}
+\widehat c_i&=\lambda_i\quad (i\le q),\\
+\widehat s&=\frac{1}{d-q}\sum_{i=q+1}^d\lambda_i .
+\end{aligned}\]</div>
+<p>Now check the constraint. Since \(\widehat s\le\lambda_{q+1}\le\lambda_i\) for \(i\le q\), these minima are feasible together and give a global minimum. The fitted noise floor is \(\widehat\sigma^2=\widehat s\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+\widehat C&=U\operatorname{diag}(\lambda_1,\dots,\lambda_q,\widehat s,\dots,\widehat s)U^\top.
+\end{aligned}\]</div>
+<p>If all discarded eigenvalues are zero, the objective can decrease without bound as \(s\to0^+\), holding the positive \(c_i\) at their empirical values and taking \(c_i=s\) in all zero-variance directions. There is then no finite maximum likelihood estimate in the model with \(s>0\).</p>
+
+<h3 id="loadings">7. Recover the loadings from the fitted covariance</h3>
+<p>Subtract the floor from the fitted covariance. Write \(U_q=[\mathbf u_1,\ldots,\mathbf u_q]\) for the first \(q\) eigenvectors of \(S\), and \(\Lambda_q=\operatorname{diag}(\lambda_1,\ldots,\lambda_q)\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+\widehat W\widehat W^\top
+&=\widehat C-\widehat s I_d\\
+&=\sum_{i=1}^q(\lambda_i-\widehat s)\mathbf u_i\mathbf u_i^\top\\
+&=U_q(\Lambda_q-\widehat s I_q)U_q^\top .
+\end{aligned}\]</div>
+<p>Construct one loading matrix by taking column \(i\) to be \(\sqrt{\lambda_i-\widehat s}\,\mathbf u_i\). Each column contributes the corresponding outer product above.</p>
+<div class="ppca-equation">\[\begin{aligned}
+W_0&=U_q(\Lambda_q-\widehat s I_q)^{1/2},\\
+\widehat W&=W_0 R,\\
+RR^\top&=I_q .
+\end{aligned}\]</div>
+<p>For this fitted covariance, every orthogonal \(R\) gives the same \(WW^\top\) because \((W_0R)(W_0R)^\top=W_0W_0^\top\). This family includes reflections. To see why it covers all factors of the same covariance, use a singular value decomposition of any such factor. Its nonzero left singular directions and squared singular values can be chosen as those of \(\widehat C-\widehat s I_d\). Its right singular directions extend to an orthonormal basis in \(\mathbb R^q\), giving \(R\). If a fitted shared variance \(\lambda_i-\widehat s\) is zero, that direction contributes nothing to the shared covariance.</p>
+<p>In practice, average the observation vectors to get \(\widehat{\boldsymbol\mu}\), center them to compute \(S\), and eigendecompose \(S\). The mean of the bottom \(d-q\) eigenvalues gives \(\widehat\sigma^2\), and the leading \(q\) eigenpairs give \(W_0\).</p>
+</section>
+<section id="latent-variable-inference">
+<h2 id="inference">Inference</h2>
+<p>Fix the maximum likelihood estimates of \(W\), \(\boldsymbol\mu\) and \(\sigma^2\). Given an observation \(\mathbf x\), we seek the posterior density \(p(\mathbf z\mid\mathbf x)\). We omit the hats on the fitted parameters below.</p>
+
+<h3>1. Start with the generative model</h3>
+<p>The state \(\mathbf z\in\mathbb R^q\) and the private fluctuations \(\boldsymbol\epsilon\in\mathbb R^d\) are independent.</p>
+<div class="ppca-equation">\[\begin{aligned}
+\mathbf z &\sim \mathcal N(\mathbf 0,I_q),\\
+\mathbf x &= W\mathbf z+\boldsymbol\mu+\boldsymbol\epsilon,\\
+\boldsymbol\epsilon &\sim \mathcal N(\mathbf 0,\sigma^2 I_d).
+\end{aligned}\]</div>
+<p>Given \(\mathbf z\), the only random term in \(\mathbf x\) is the observation noise. The response likelihood is</p>
+<div class="ppca-equation">\[
+p(\mathbf x\mid\mathbf z)=\mathcal N(\mathbf x;W\mathbf z+\boldsymbol\mu,\sigma^2 I_d).
+\]</div>
+
+<h3>2. Apply Bayes' rule</h3>
+<div class="ppca-equation">\[\begin{aligned}
+p(\mathbf z\mid\mathbf x)
+&=\frac{p(\mathbf x\mid\mathbf z)p(\mathbf z)}{p(\mathbf x)}\\
+&\propto p(\mathbf x\mid\mathbf z)p(\mathbf z).
+\end{aligned}\]</div>
+<p>Once \(\mathbf x\) is observed, \(p(\mathbf x)\) is fixed as \(\mathbf z\) varies. The proportionality is with respect to \(\mathbf z\). Let \(\mathbf y=\mathbf x-\boldsymbol\mu\) denote the centered response. The Gaussian likelihood and prior have the following kernels.</p>
+<div class="ppca-equation">\[\begin{aligned}
+p(\mathbf x\mid\mathbf z)
+&\propto \exp\!\left[-\frac{\|\mathbf y-W\mathbf z\|^2}{2\sigma^2}\right],\\
+p(\mathbf z)
+&\propto \exp\!\left[-\tfrac12\mathbf z^\top\mathbf z\right].
+\end{aligned}\]</div>
+<p>Multiplying the likelihood and prior adds their exponents.</p>
+<div class="ppca-equation">\[\begin{aligned}
+p(\mathbf z\mid\mathbf x)\allowbreak&\propto\exp\!\biggl[-\frac12\biggl(\frac{\|\mathbf y-W\mathbf z\|^2}{\sigma^2}\allowbreak+\mathbf z^\top\mathbf z\biggr)\biggr].
+\end{aligned}\]</div>
+<p>The first term measures how well a state explains the observation, weighted by the observation precision \(1/\sigma^2\). The second penalizes states far from the center of the prior.</p>
+
+<h3>3. Expand the quadratic</h3>
+<p>Expand the squared residual. The cross terms are transposes of each other and each is a scalar, so \(\mathbf y^\top W\mathbf z=\mathbf z^\top W^\top\mathbf y\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+\|\mathbf y-W\mathbf z\|^2\allowbreak&=(\mathbf y-W\mathbf z)^\top(\mathbf y-W\mathbf z)\\
+&=\mathbf y^\top\mathbf y-\mathbf y^\top W\mathbf z\allowbreak-\mathbf z^\top W^\top\mathbf y+\mathbf z^\top W^\top W\mathbf z\\
+&=\mathbf y^\top\mathbf y-2\mathbf z^\top W^\top\mathbf y\allowbreak+\mathbf z^\top W^\top W\mathbf z.
+\end{aligned}\]</div>
+<p>Include the prior and collect terms in \(\mathbf z\). The prior contributes the identity matrix in the quadratic term.</p>
+<div class="ppca-equation">\[\begin{aligned}
+&\frac{\|\mathbf y-W\mathbf z\|^2}{\sigma^2}+\mathbf z^\top\mathbf z\\
+&=\mathbf z^\top\left(I_q+\frac{W^\top W}{\sigma^2}\right)\mathbf z\allowbreak-2\mathbf z^\top\left(\frac{W^\top\mathbf y}{\sigma^2}\right)+\frac{\mathbf y^\top\mathbf y}{\sigma^2}.
+\end{aligned}\]</div>
+<p>Define the matrix \(A\in\mathbb R^{q\times q}\) and vector \(\mathbf b\in\mathbb R^q\) that appear in these terms.</p>
+<div class="ppca-equation">\[\begin{aligned}
+A&=I_q+\frac{W^\top W}{\sigma^2},\\
+\mathbf b&=\frac{W^\top\mathbf y}{\sigma^2}.
+\end{aligned}\]</div>
+<p>The expression inside the parentheses in the exponent is now</p>
+<div class="ppca-equation">\[
+\mathbf z^\top A\mathbf z-2\mathbf z^\top\mathbf b+\frac{\mathbf y^\top\mathbf y}{\sigma^2}.
+\]</div>
+<p>The last term is constant for fixed \(\mathbf x\). To see that \(A\) is invertible, take any nonzero \(\mathbf v\in\mathbb R^q\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+\mathbf v^\top A\mathbf v
+&=\mathbf v^\top\mathbf v+\sigma^{-2}\mathbf v^\top W^\top W\mathbf v\\
+&=\|\mathbf v\|^2+\sigma^{-2}\|W\mathbf v\|^2>0 .
+\end{aligned}\]</div>
+<p>Thus \(A\) is symmetric positive definite. The identity term guarantees this even when \(W\) has deficient column rank.</p>
+
+<h3>4. Complete the square</h3>
+<p>In one dimension, with \(a>0\), completing the square shifts the center to \(b/a\).</p>
+<div class="ppca-equation">\[
+az^2-2bz=a(z-b/a)^2-b^2/a.
+\]</div>
+<p>In several dimensions the corresponding center is \(\mathbf m=A^{-1}\mathbf b\). Expand the centered quadratic form using the symmetry of \(A\), then substitute \(A\mathbf m=\mathbf b\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+(\mathbf z-\mathbf m)^\top A(\mathbf z-\mathbf m)\allowbreak&=\mathbf z^\top A\mathbf z-2\mathbf z^\top A\mathbf m+\mathbf m^\top A\mathbf m\\
+&=\mathbf z^\top A\mathbf z-2\mathbf z^\top\mathbf b+\mathbf m^\top A\mathbf m.
+\end{aligned}\]</div>
+<p>Rearranging gives the two terms that depend on \(\mathbf z\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+\mathbf z^\top A\mathbf z-2\mathbf z^\top\mathbf b\allowbreak&=(\mathbf z-\mathbf m)^\top A(\mathbf z-\mathbf m)-\mathbf m^\top A\mathbf m .
+\end{aligned}\]</div>
+<p>The remaining terms \(\mathbf y^\top\mathbf y/\sigma^2\) and \(-\mathbf m^\top A\mathbf m\) are independent of \(\mathbf z\). Their exponential factor is absorbed into the normalizing constant.</p>
+<div class="ppca-equation">\[\begin{aligned}
+p(\mathbf z\mid\mathbf x)\allowbreak&\propto\exp\!\bigl[-\tfrac12(\mathbf z-\mathbf m)^\top A(\mathbf z-\mathbf m)\bigr].
+\end{aligned}\]</div>
+
+<h3 id="posterior">5. Read off the mean and covariance</h3>
+<p>For a Gaussian with mean \(\mathbf m\) and covariance \(\Sigma\), the matrix between the two centered vectors in the exponent is \(\Sigma^{-1}\). Thus \(A\) is the posterior precision, and the posterior covariance is \(A^{-1}\).</p>
+<div class="ppca-equation">\[\begin{aligned}
+A&=\frac{1}{\sigma^2}(W^\top W+\sigma^2 I_q),\\
+A^{-1}&=\sigma^2(W^\top W+\sigma^2 I_q)^{-1}.
+\end{aligned}\]</div>
+<p>Substituting \(\mathbf b\) and \(\mathbf y\) gives the posterior distribution.</p>
+<div class="ppca-equation">\[
+p(\mathbf z\mid\mathbf x)=\mathcal N(\mathbf z;\mathbf m_{\mathbf x},\Sigma_{\mathrm{post}}).
+\]</div>
+<div class="ppca-equation">\[\begin{aligned}
+\mathbf m_{\mathbf x}&=\mathbb E[\mathbf z\mid\mathbf x]\\
+&=A^{-1}\mathbf b\\
+&=(W^\top W+\sigma^2 I_q)^{-1}\allowbreak W^\top(\mathbf x-\boldsymbol\mu),\\
+\Sigma_{\mathrm{post}}&=\operatorname{Cov}(\mathbf z\mid\mathbf x)\\
+&=A^{-1}\\
+&=\sigma^2(W^\top W+\sigma^2 I_q)^{-1}.
+\end{aligned}\]</div>
+<p>The posterior mean depends on \(\mathbf x\) through \(W^\top(\mathbf x-\boldsymbol\mu)\). For fixed parameters, the posterior covariance is independent of \(\mathbf x\). These expressions agree with equation (6) of Tipping and Bishop. <a href="#ref-tipping">[1]</a></p>
+</section>
+</div>
+<section id="recordings">
+<h2>Applying PPCA to neural recordings</h2>
+<p>Suppose we record 100 neurons simultaneously over 200 trials of the same stimulus. For each trial, we measure each neuron’s response in the same time window. The resulting data matrix has 200 rows, one per trial, and 100 columns, one per neuron.</p>
+<p><strong>Fit the model.</strong> Choose three latent dimensions for this example. Estimate each neuron’s mean response from the 200 trials, center each column and compute the sample covariance. The mean of the 97 smallest eigenvalues gives \(\sigma^2\). The three leading eigenvectors, scaled by the square roots of their variances above this noise level, give one choice of \(W\). Each of the three columns of \(W\) describes a pattern of activity across the 100 neurons. <a href="#ref-review">[2]</a></p>
+<p><strong>Infer the state on a new trial.</strong> Suppose we know the responses of the first 99 neurons and want to predict the response of neuron 100. Keep the fitted parameters fixed. In the posterior formula above, use the vector of observed responses \(\mathbf x_{1:99}\), the corresponding 99 entries of \(\boldsymbol\mu\) and the first 99 rows of \(W\). The posterior mean \(\mathbb E[\mathbf z\mid\mathbf x_{1:99}]\) estimates how strongly each of the three patterns is expressed on this trial.</p>
+<p><strong>Predict the remaining response.</strong> The last row of \(W\), denoted by \(\mathbf w_{100}^{\top}\), tells us how neuron 100 responds to each pattern. Weight the inferred state by this row and add the neuron’s usual response. <a href="#ref-yu">[3]</a></p>
+<div class="ppca-equation">\[
+\widehat x_{100}=\mu_{100}+\mathbf w_{100}^{\top}\mathbb E[\mathbf z\mid\mathbf x_{1:99}].
+\]</div>
+<p>The first term stays the same across trials. The second shifts the prediction up or down according to the activity of the other neurons on this trial.</p>
+</section>
+
+<section id="references">
+<h2>References</h2>
+<ol class="ppca-references">
+<li id="ref-tipping">Tipping, M. E. &amp; Bishop, C. M. (1999). <a href="https://doi.org/10.1111/1467-9868.00196">Probabilistic principal component analysis</a>. <em>Journal of the Royal Statistical Society Series B</em>, 61, 611–622.</li>
+<li id="ref-review">Cunningham, J. P. &amp; Yu, B. M. (2014). <a href="https://doi.org/10.1038/nn.3776">Dimensionality reduction for large-scale neural recordings</a>. <em>Nature Neuroscience</em>, 17, 1500–1509.</li>
+<li id="ref-yu">Yu, B. M., Cunningham, J. P., Santhanam, G., Ryu, S. I., Shenoy, K. V. &amp; Sahani, M. (2009). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2712272/">Gaussian-process factor analysis for low-dimensional single-trial analysis of neural population activity</a>. <em>Journal of Neurophysiology</em>, 102, 614–635.</li>
+</ol>
+</section>
+<footer><a href="/notebook/">Research Notes</a><a href="#top">Back to top</a></footer>
+</main>
+</div>
+</body>
+</html>

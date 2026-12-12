@@ -1,0 +1,57 @@
+.ppca header {
+  max-width: 1320px;
+  margin: auto;
+}
+.ppca .layout {
+  grid-template-columns: 210px minmax(0, 790px);
+  gap: 64px;
+  max-width: 1240px;
+}
+.ppca main { min-width: 0; }
+.ppca .hero { padding-bottom: 18px; }
+.ppca .hero h1 { max-width: 710px; }
+.ppca section { padding-top: 45px; }
+.ppca p { max-width: 740px; }
+.ppca .ppca-equation {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 2px;
+  margin: 18px 0;
+  text-align: center;
+  font-size: 1.02rem;
+}
+.ppca-equation .katex-display {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+}
+.ppca-equation:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+
+.ppca h3 { scroll-margin-top: 22px; }
+.ppca #principles section { padding: 12px 0 20px; }
+.ppca-references li { margin-bottom: 10px; }
+.ppca footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 42px 0 55px;
+  font: .86rem/1.5 system-ui, sans-serif;
+}
+@media (max-width: 950px) {
+  .ppca .layout { grid-template-columns: 170px minmax(0, 1fr); gap: 32px; }
+}
+@media (max-width: 680px) {
+  .ppca .layout { display: block; padding: 0 18px; }
+  .ppca aside { position: static; padding-top: 8px; }
+  .ppca aside nav { display: flex; flex-wrap: wrap; gap: 2px 15px; margin: 9px 0 0; }
+  .ppca aside nav a { font-size: .84rem; }
+  .ppca .hero { padding-top: 22px; }
+  .ppca .hero h1 { font-size: clamp(33px, 7.8vw, 47px); letter-spacing: -.03em; }
+  .ppca section { padding-top: 33px; }
+  .ppca .ppca-equation { font-size: .92rem; }
+}
+@media (max-width: 340px) {
+  .ppca .ppca-equation { font-size: .81rem; }
+}
